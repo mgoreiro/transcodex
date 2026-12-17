@@ -77,7 +77,7 @@ def hb_opts(quality: int) -> List[str]:
         "--encoder-level", "4.1",
         "--maxWidth", "1280", "--maxHeight", "720",
         "--cfr", "--comb-detect", "--decomb",
-        "--all-audio", "-E", "copy:ac3", "--audio-fallback", "ac3",
+        "--all-audio", "-E", "copy", "--audio-copy-mask", "ac3", "--audio-fallback", "ac3",
         "--mixdown", "5point1",
     ]
 
@@ -881,6 +881,16 @@ class App:
         out, tmp = Path(j.out), Path(part)
         try:
             ok = (not j.cancel and j.rc == 0 and tmp.is_file() and tmp.stat().st_size > 0)
+            if ok and any("dropping track" in l for l in j.log):
+                ok = False
+                j.log.append(">> ERROR: HandBrake descartó una pista de audio")
+            elif ok and shutil.which("ffprobe"):
+                r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "a", "-show_entries",
+                                    "stream=index", "-of", "csv=p=0", str(tmp)],
+                                   capture_output=True, text=True)
+                if r.returncode == 0 and not r.stdout.strip():
+                    ok = False
+                    j.log.append(">> ERROR: el resultado no tiene pistas de audio")
             if ok:
                 os.replace(tmp, out)
         except OSError as e:
