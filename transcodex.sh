@@ -272,7 +272,7 @@ HB_OPTS=(
     # Audio: todas las pistas; AC3 (copia si ya es AC3) con mezcla a 5.1.
     # HandBrake reduce la mezcla automáticamente si el origen es estéreo.
     --all-audio
-    -E copy:ac3 --audio-fallback ac3
+    -E copy --audio-copy-mask ac3 --audio-fallback ac3
     --mixdown 5point1
 )
 
